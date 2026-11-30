@@ -8,7 +8,8 @@ import { getName } from "./Localizations";
 import { commands } from "./commands";
 import { modules } from "./modules";
 import { injectPrototype } from "./prototype";
-import { random, suppressEmbeds } from "./utils";
+import { random } from "./utils";
+import { EmbedSuppressor } from "@class/EmbedSuppressor";
 import { PrismaClient } from "@prisma/client";
 import * as Sentry from "@sentry/bun";
 import { createLogger, initSentry } from "@app/sentry";
@@ -479,7 +480,7 @@ try {
 							sources[msg.id] = message.author.id;
 
 							try {
-								await suppressEmbeds(message);
+								await new EmbedSuppressor(message).suppress();
 							} catch (e) {
 								logger.error("Failed to suppress embeds", e);
 							}

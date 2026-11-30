@@ -1,7 +1,5 @@
 import assert from "assert";
 import { Decimal } from "decimal.js";
-import { Events, MessageFlags, type Message, type PartialMessage } from "discord.js";
-import { createLogger } from "@app/sentry";
 
 export const round = (number: number, precision = 2) => {
 	return parseFloat(new Decimal(number).toFixed(precision));
@@ -34,58 +32,6 @@ export const extractOgUrl = (html: string): string | null => {
 		/<meta[^>]*\bproperty=["']?og:url["']?[^>]*\bcontent=["']([^"']+)["']/i.exec(html) ??
 		/<meta[^>]*\bcontent=["']([^"']+)["'][^>]*\bproperty=["']?og:url["']?/i.exec(html);
 	return match ? match[1] : null;
-};
-
-const suppressLogger = createLogger({
-	name: "suppressEmbeds",
-	minLevel: Bun.env.NODE_ENV === "production" ? 3 : 0
-});
-
-const SUPPRESS_WATCH_MS = 30 * 1000;
-const SUPPRESS_MAX_RETRIES = 3;
-
-// Discord unfurls links asynchronously and delivers the embed in a later
-// MESSAGE_UPDATE. If that update lands after our suppress, the embed comes back,
-// so keep watching for a short window and re-apply the flag when it does.
-export const suppressEmbeds = async (message: Message) => {
-	const client = message.client;
-	if (!client) {
-		await message.suppressEmbeds(true);
-		return;
-	}
-
-	let retries = 0;
-	const onUpdate = async (_: unknown, updated: Message | PartialMessage) => {
-		if (updated.id !== message.id) return;
-		if (updated.embeds.length === 0 && updated.flags?.has(MessageFlags.SuppressEmbeds)) return;
-		if (++retries > SUPPRESS_MAX_RETRIES) {
-			suppressLogger.warn("Embeds keep coming back, giving up", message.id);
-			stop();
-			return;
-		}
-		suppressLogger.debug("Embeds reappeared, suppressing again", message.id, retries);
-		try {
-			await updated.suppressEmbeds(true);
-		} catch (e) {
-			suppressLogger.error("Failed to re-suppress embeds", e);
-			stop();
-		}
-	};
-	const stop = () => {
-		clearTimeout(timer);
-		client.off(Events.MessageUpdate, onUpdate);
-	};
-	const timer = setTimeout(stop, SUPPRESS_WATCH_MS);
-
-	// Listen before the first PATCH so an unfurl racing it is not missed.
-	client.on(Events.MessageUpdate, onUpdate);
-	try {
-		await message.suppressEmbeds(true);
-		suppressLogger.debug("Suppressed embeds", message.id, "embeds at the time:", message.embeds.length);
-	} catch (e) {
-		stop();
-		throw e;
-	}
 };
 
 // Use k, m, ... suffixes for numbers

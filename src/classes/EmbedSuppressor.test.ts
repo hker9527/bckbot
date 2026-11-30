@@ -1,7 +1,7 @@
 import { describe, it, expect, mock } from "bun:test";
 import { EventEmitter } from "events";
 import { Events, MessageFlags, MessageFlagsBitField, type Message } from "discord.js";
-import { suppressEmbeds } from "@app/utils";
+import { EmbedSuppressor } from "@class/EmbedSuppressor";
 
 const makeMessage = (client: EventEmitter) => ({
 	id: "msg-1",
@@ -18,11 +18,11 @@ const update = (id: string, embeds: unknown[], suppressed: boolean) => ({
 	suppressEmbeds: mock(async () => {})
 });
 
-describe("suppressEmbeds", () => {
+describe("EmbedSuppressor", () => {
 	it("re-suppresses when a late unfurl brings the embed back", async () => {
 		const client = new EventEmitter();
 		const msg = makeMessage(client);
-		await suppressEmbeds(msg);
+		await new EmbedSuppressor(msg).suppress();
 		expect(msg.suppressEmbeds).toHaveBeenCalledTimes(1);
 
 		const late = update("msg-1", [{ url: "https://x.com/a/status/1" }], false);
@@ -33,7 +33,7 @@ describe("suppressEmbeds", () => {
 
 	it("ignores updates for other messages and already-suppressed ones", async () => {
 		const client = new EventEmitter();
-		await suppressEmbeds(makeMessage(client));
+		await new EmbedSuppressor(makeMessage(client)).suppress();
 
 		const other = update("msg-2", [{}], false);
 		const clean = update("msg-1", [], true);
@@ -46,14 +46,14 @@ describe("suppressEmbeds", () => {
 
 	it("caps retries and then stops listening", async () => {
 		const client = new EventEmitter();
-		await suppressEmbeds(makeMessage(client));
+		await new EmbedSuppressor(makeMessage(client)).suppress();
 
 		const stubborn = update("msg-1", [{}], false);
 		for (let i = 0; i < 5; i++) {
 			client.emit(Events.MessageUpdate, null, stubborn);
 			await Promise.resolve();
 		}
-		expect(stubborn.suppressEmbeds).toHaveBeenCalledTimes(3);
+		expect(stubborn.suppressEmbeds).toHaveBeenCalledTimes(EmbedSuppressor.MAX_RETRIES);
 		expect(client.listenerCount(Events.MessageUpdate)).toBe(0);
 	});
 
@@ -63,7 +63,7 @@ describe("suppressEmbeds", () => {
 		(msg.suppressEmbeds as ReturnType<typeof mock>).mockImplementation(async () => {
 			throw new Error("Missing Permissions");
 		});
-		await expect(suppressEmbeds(msg)).rejects.toThrow("Missing Permissions");
+		await expect(new EmbedSuppressor(msg).suppress()).rejects.toThrow("Missing Permissions");
 		expect(client.listenerCount(Events.MessageUpdate)).toBe(0);
 	});
 });
