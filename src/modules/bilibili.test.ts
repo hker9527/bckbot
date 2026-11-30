@@ -7,7 +7,6 @@ const makeMessage = (content: string): Message => {
 		id: "msg-1",
 		content,
 		embeds: [],
-		suppressEmbeds: mock(async () => {}),
 		channel: { messages: { fetch: mock(async () => msg) } }
 	};
 	return msg as unknown as Message;
@@ -50,7 +49,6 @@ describe("bilibili.action", () => {
 		if (result === false) throw new Error("expected reply");
 		expect(result.type).toBe("reply");
 		expect(result.result.content).toBe("https://www.vxbilibili.com/video/BV1xx411c7mD");
-		expect(msg.suppressEmbeds).toHaveBeenCalled();
 	});
 
 	it("preserves query params (multi-page videos)", async () => {

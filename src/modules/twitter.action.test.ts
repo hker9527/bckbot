@@ -19,7 +19,6 @@ const makeMessage = (content: string, { embeds = [], nsfw = true }: MockOpts = {
 		id: "msg-1",
 		content,
 		embeds,
-		suppressEmbeds: mock(async () => {}),
 		channel: {
 			nsfw,
 			// action refetches to reload embeds; return the same mock
@@ -91,7 +90,6 @@ describe("twitter.action", () => {
 		if (result === false) throw new Error("expected reply");
 		expect(result.type).toBe("reply");
 		expect(result.result.embeds).toHaveLength(2);
-		expect(msg.suppressEmbeds).toHaveBeenCalled();
 	});
 
 	it("does NOT override a fixup site that already renders every image", async () => {

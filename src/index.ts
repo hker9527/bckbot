@@ -8,7 +8,7 @@ import { getName } from "./Localizations";
 import { commands } from "./commands";
 import { modules } from "./modules";
 import { injectPrototype } from "./prototype";
-import { random } from "./utils";
+import { random, suppressEmbeds } from "./utils";
 import { PrismaClient } from "@prisma/client";
 import * as Sentry from "@sentry/bun";
 import { createLogger, initSentry } from "@app/sentry";
@@ -477,6 +477,12 @@ try {
 							const msg = _result.type === "send" ? await message.channel.send(result) : await message.reply({ ...result, allowedMentions: { repliedUser: false } });
 
 							sources[msg.id] = message.author.id;
+
+							try {
+								await suppressEmbeds(message);
+							} catch (e) {
+								logger.error("Failed to suppress embeds", e);
+							}
 
 							setTimeout(async () => {
 								try {
