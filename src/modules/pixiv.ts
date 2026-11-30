@@ -440,10 +440,6 @@ export const pixiv: StealthModule = {
 			const result = await new IllustMessageFactory(+illustID).toMessage(allowNSFW);
 			
 			if (result) {
-				try {
-					await obj.message.suppressEmbeds(true);
-				} catch (e) { }
-
 				return {
 					type: "reply",
 					result

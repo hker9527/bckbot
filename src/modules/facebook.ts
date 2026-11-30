@@ -186,12 +186,6 @@ export const facebook: StealthModule = {
 			}
 		];
 
-		try {
-			await obj.message.suppressEmbeds();
-		} catch (e) {
-			logger.error("Failed to suppress embeds", e);
-		}
-
 		logger.debug("Accepted");
 		
 		return {

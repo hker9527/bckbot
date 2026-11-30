@@ -10,7 +10,6 @@ const makeMessage = (content: string): Message => {
 		id: "msg-1",
 		content,
 		embeds: [],
-		suppressEmbeds: mock(async () => {}),
 		channel: { messages: { fetch: mock(async () => msg) } }
 	};
 	return msg as unknown as Message;
@@ -55,7 +54,6 @@ describe("facebook.action", () => {
 		// button links to facebed's canonical (tracking-free) og:url
 		const button = (result.result.components?.[0] as any).components[0];
 		expect(button.url).toBe("https://www.facebook.com/reel/123");
-		expect(msg.suppressEmbeds).toHaveBeenCalled();
 	});
 
 	it("accepts /groups/... post path", async () => {

@@ -376,13 +376,6 @@ export const twitter: StealthModule = {
 		const embeds = buildEmbeds(json, embedImageUrls, 0);
 		const components = buildComponents(json, 0, getPageCount(embedImageUrls.length));
 
-		try {
-			await obj.message.suppressEmbeds();
-		} catch (e) {
-			logger.error("Failed to suppress embeds", e);
-			// TODO: Remind user to enable Manage Messages permission
-		}
-
 		logger.debug("Accepted");
 		logger.trace({
 			embeds,

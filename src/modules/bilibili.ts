@@ -130,12 +130,6 @@ export const bilibili: StealthModule = {
 			}
 		];
 
-		try {
-			await obj.message.suppressEmbeds();
-		} catch (e) {
-			logger.error("Failed to suppress embeds", e);
-		}
-
 		logger.debug("Accepted", content);
 
 		return {
